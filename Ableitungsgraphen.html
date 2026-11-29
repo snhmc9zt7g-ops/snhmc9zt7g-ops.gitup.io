@@ -1,0 +1,47 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcher Graph ist f′?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#182f32;font:16px/1.45 "Atkinson Hyperlegible Next",Arial,sans-serif}main{max-width:1190px;margin:auto;padding:clamp(18px,4vw,52px)}h1{font:600 clamp(32px,5vw,58px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:30px 0 10px}p{margin:0 0 20px}.top,.foot{display:flex;justify-content:space-between;align-items:center;gap:16px}.top{font-size:14px;border-bottom:1px solid #adbab3;padding-bottom:12px}.steps{display:flex;gap:5px;margin:30px 0 15px}.steps span{height:5px;flex:1;background:#d4dcd6;border-radius:5px}.steps .done{background:#007764}.steps .current{background:#263d40}.graphs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{border:1.5px solid #bac7c0;border-radius:12px;background:#fff;padding:12px;color:inherit;text-align:left;min-width:0;font:inherit}.source{background:#e4f0e9;border-color:#90b4a6}.label{display:flex;align-items:center;justify-content:space-between;min-height:28px;font-weight:bold}.dot{width:17px;height:17px;border:1.5px solid #80958a;border-radius:50%}.card svg{display:block;width:100%;height:auto;margin-top:4px}.card:enabled:hover{border-color:#286455;cursor:pointer;background:#f0f7f1}.card:focus-visible,button:focus-visible{outline:3px solid #885018;outline-offset:2px}.card.correct{border:2px solid #00735a;background:#edf8f1}.card.wrong{border:2px solid #924622;background:#fff3e9}.correct .dot{background:#00735a}.wrong .dot{background:#984e28}.foot{margin:18px 0 30px;min-height:55px}.feedback{max-width:760px}.action{border:0;color:white;border-radius:7px;white-space:nowrap;background:#174e42;padding:12px 18px;font:bold 15px Arial;cursor:pointer}.end{padding:28px 0}.book{margin-top:14px;border-top:1px solid #b8c6bd;padding-top:15px;font-size:15px} [hidden]{display:none!important}@media(max-width:850px){.graphs{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{margin-top:18px}main{max-width:670px}.card{padding:8px}.foot{align-items:flex-start;flex-wrap:wrap}}@media(prefers-reduced-motion:no-preference){button{transition:background .12s}}
+</style><main><header class="top"><strong>Mathematik EF</strong><span id="count"></span></header><h1>Welcher Graph ist f′?</h1><p>Schau dir den Graphen von f an. Wähle den passenden Ableitungsgraphen.</p><div class="steps" aria-hidden="true"></div><section class="graphs" aria-label="Graphen vergleichen"></section><div class="foot"><div class="feedback" aria-live="polite"></div><button class="action" hidden></button></div><aside class="book"><strong>Im Heft</strong> · Buch S. 60, Nr. 7a: Skizziere den Ableitungsgraphen. Markiere seine Nullstellen und gib an, wo f′ positiv oder negativ ist.</aside></main><script>
+'use strict';
+const tasks=[
+ {f:x=>.42*(x-1)**2-1.5,g:[x=>.84*x,x=>.84*(x-1),x=>-.84*(x-1)],k:1,h:'Wo liegt der Tiefpunkt?',why:'Bei x = 1 wechselt die Steigung von negativ zu positiv.'},
+ {f:x=>-.6*x+.6,g:[x=>-.6,x=>.6,x=>-.6*x],k:0,h:'Vergleiche die Steigung ganz links und ganz rechts.',why:'Die Gerade fällt überall gleich steil. Ihre Ableitung ist konstant und negativ.'},
+ {f:x=>.12*x**3,g:[x=>.36*x,x=>-.36*x*x,x=>.36*x*x],k:2,h:'Wie verläuft f links und rechts der flachen Stelle?',why:'f steigt auf beiden Seiten. Bei x = 0 ist die Tangente waagerecht, deshalb berührt f′ dort die Achse.'},
+ {f:x=>1.5*Math.cos(x),g:[x=>1.5*Math.cos(x),x=>-1.5*Math.sin(x),x=>1.5*Math.sin(x)],k:1,h:'Was passiert beim Durchlaufen des Hochpunkts?',why:'Links von 0 steigt f, rechts davon fällt f. Am Hochpunkt ist die Steigung null.'},
+ {f:x=>1.5,g:[x=>1.5,x=>x,x=>0],k:2,h:'Lege gedanklich eine Tangente an die Gerade.',why:'Jede Tangente ist waagerecht. Der Ableitungsgraph liegt auf der x-Achse.'},
+ {f:x=>.19*x**3-1.71*x,g:[x=>.57*x*x-1.71,x=>1.71-.57*x*x,x=>.57*x*x],k:0,h:'Achte auf die beiden Stellen mit waagerechter Tangente.',why:'Zwischen Hoch- und Tiefpunkt fällt f. Außerhalb steigt f. Deshalb hat f′ zwei Nullstellen.'},
+ {f:x=>2*Math.exp(-x*x/2)-.4,g:[x=>2*Math.exp(-x*x/2),x=>2*x*Math.exp(-x*x/2),x=>-2*x*Math.exp(-x*x/2)],k:2,h:'Wo wird die Kurve wieder flach?',why:'Links vom Gipfel ist die Steigung positiv, rechts negativ. Zu beiden Rändern hin wird ihr Betrag kleiner.'},
+ {f:x=>-.9*x-.45*Math.sin(1.8*x),g:[x=>.9+.81*Math.cos(1.8*x),x=>-.9-.81*Math.cos(1.8*x),x=>-.9+.81*Math.cos(1.8*x)],k:1,h:'Vergleiche die Mitte mit den flacheren Stellen daneben.',why:'f fällt überall. In der Mitte fällt f besonders steil, also liegt f′ dort besonders tief.'},
+ {f:x=>.105*(x*x-3)**2-1.1,g:[x=>.42*x*(x*x-3),x=>-.42*x*(x*x-3),x=>.42*x*x-1.26],k:0,h:'Wie oft wechselt f zwischen Fallen und Steigen?',why:'Tiefpunkt, Hochpunkt und Tiefpunkt liefern drei Nullstellen. Die Vorzeichen wechseln von − zu + zu − zu +.'},
+ {f:x=>1.4*Math.atan(x),g:[x=>1/(1+x*x)*.45,x=>1.4*x/(1+x*x),x=>1.4/(1+x*x)],k:2,h:'Schätze die Steigung bei 0 mit dem Raster. Ist sie größer oder kleiner als 1?',why:'In der Mitte steigt f steiler als eine Gerade mit Steigung 1. Zum Rand hin bleibt die Steigung positiv und wird kleiner.'}
+];
+const q=s=>document.querySelector(s),letters='ABC';
+const grid=q('.graphs'),feedback=q('.feedback'),act=q('.action'),steps=q('.steps');
+const ns='http://www.w3.org/2000/svg';
+function plot(fn,color,id){
+ const s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 240 233');s.setAttribute('aria-hidden','true');
+ const X=x=>117+31*x,Y=y=>112-31*y;
+ let parts='<defs><clipPath id="clip'+id+'"><rect x="24" y="19" width="186" height="186"/></clipPath></defs>';
+ for(let t=-3;t<=3;t++){parts+='<path d="M'+X(t)+' 19v186 M24 '+Y(t)+'h186" stroke="#ccd7d1" stroke-width=".8"/>';}
+ parts+='<path d="M24 112H217m-5 -3 5 3 -5 3 M117 205V11m-3 5 3 -5 3 5" fill="none" stroke="#435651" stroke-width="1.25"/>';
+ for(let t=-3;t<=3;t++){parts+='<text x="'+X(t)+'" y="221" text-anchor="middle">'+t+'</text>';if(t!==0)parts+='<text x="19" y="'+(Y(t)+4)+'" text-anchor="end">'+t+'</text>';}
+ parts+='<text x="224" y="115">x</text><text x="124" y="14">y</text>';
+ let d='';for(let i=0;i<=400;i++){const x=-3+6*i/400;d+=(i?'L':'M')+X(x).toFixed(2)+' '+Y(fn(x)).toFixed(2);}
+ s.innerHTML='<g font-family="Arial,sans-serif" font-size="10.5" fill="#425951">'+parts+'</g><path d="'+d+'" clip-path="url(#clip'+id+')" fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linecap="round"/>';return s;
+}
+let pos=0, solved=false;
+function draw(){
+ const t=tasks[pos];solved=false;feedback.textContent='';act.hidden=true;grid.replaceChildren();q('#count').textContent='Aufgabe '+(pos+1)+' von 10';
+ steps.innerHTML=tasks.map((_,i)=>'<span class="'+(i<pos?'done':i===pos?'current':'')+'"></span>').join('');
+ [t.f,...t.g].forEach((fn,i)=>{const el=document.createElement(i?'button':'div');el.className='card'+(i?'':' source');const name=i?'Graph '+letters[i-1]:'Ausgangsgraph f';
+ el.innerHTML='<span class="label">'+name+(i?'<span class="dot" aria-hidden="true"></span>':'')+'</span>';el.append(plot(fn,i?'#263c54':'#00644f',i));if(i)el.onclick=()=>choose(i-1,el);grid.append(el);});
+}
+function choose(i,el){
+ if(solved)return;const t=tasks[pos];grid.querySelectorAll('.wrong').forEach(b=>b.classList.remove('wrong'));
+ if(i!==t.k){el.classList.add('wrong');feedback.textContent='Versuch es noch einmal. '+t.h;return;}
+ solved=true;el.classList.add('correct');grid.querySelectorAll('button').forEach(b=>b.disabled=true);
+ feedback.textContent='Richtig. '+t.why;act.hidden=false;act.textContent=pos===9?'Abschließen':'Weiter';act.focus();
+}
+act.onclick=()=>{if(pos===10){pos=0;draw();grid.querySelector('button').focus();return;}pos++;if(pos<10){draw();grid.querySelector('button').focus();}else{grid.replaceChildren();q('#count').textContent='10 von 10 gelöst';steps.innerHTML='<span class="done"></span>'.repeat(10);feedback.textContent='Alle zehn Aufgaben gelöst. Jetzt folgt die Skizze im Heft.';act.textContent='Erneut üben';}};
+draw();
+</script></html>
