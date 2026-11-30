@@ -338,6 +338,7 @@
         <nav aria-label="Fächer">
           <a href="#mathematik">Mathematik</a>
           <a href="#physik">Physik</a>
+          <a href="Savannenzeit.html">Safari</a>
         </nav>
       </header>
       <section class="hero" aria-labelledby="welcome">
@@ -768,7 +769,7 @@
     }
     subjectFilter.addEventListener('change', filterMaterials);
     levelFilter.addEventListener('change', filterMaterials);
-    document.querySelectorAll('nav a').forEach(link => link.addEventListener('click', () => {
+    document.querySelectorAll('nav a[href^="#"]').forEach(link => link.addEventListener('click', () => {
      subjectFilter.value = link.hash === '#mathematik' ? 'math' : 'physics';
      levelFilter.value = 'all';
      filterMaterials();
