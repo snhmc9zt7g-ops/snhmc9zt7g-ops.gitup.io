@@ -65,7 +65,7 @@ function faceDetail(k){
 // Local colours follow the same warm light as the waterhole illustration.
 function groundShadow(length,height,direction){
  // Cast away from the setting sun; mirror compensation keeps the light fixed.
- return '<g transform="scale('+direction+' 1)">'+
+ return '<g class="cast" transform="scale('+direction+' 1)">'+
   '<ellipse cx="'+(-length*.27)+'" cy="3" rx="'+length*.79+'" ry="'+height*.11+'" transform="rotate(-4)" fill="url(#soil)"/>'+
   ellipse(0,0,length*.53,height*.055,'url(#soil)')+'</g>'
 }
@@ -132,7 +132,7 @@ function makeAnimal(kind,dir,y,size){
   '</g><g class="frontface" opacity="0">'+tintHead(frontalHead(kind,a))+'</g></g></g></g>';
  g.querySelector('.trunk')?.setAttribute('fill',material('face'));
  let herd=el('herd');const before=[...herd.children].find(n=>Number(n.dataset.y)>y);g.dataset.y=y;herd.insertBefore(g,before||null);
- return {g,a,kind,dir,y,size,x:dir===1?-60:1500,age:0,phase:0,reaction:'walk',reactionTime:0,side:g.querySelector('.sideface'),front:g.querySelector('.frontface'),trunk:g.querySelector('.trunk'),neck:g.querySelector('.neck'),eye:g.querySelector('.eye'),ear:g.querySelector('.ear'),legs:g.querySelectorAll('[data-leg]'),feet:g.querySelectorAll('[data-foot]'),torso:g.querySelector('.body'),tail:g.querySelector('.tail')}
+ return {g,a,kind,dir,y,size,x:dir===1?-60:1500,age:0,phase:0,reaction:'walk',reactionTime:0,turn:0,greeting:0,horizon:Math.max(a.length*.78,a.hx+42)*size+16,shadow:g.querySelector('.cast'),side:g.querySelector('.sideface'),front:g.querySelector('.frontface'),trunk:g.querySelector('.trunk'),neck:g.querySelector('.neck'),eye:g.querySelector('.eye'),ear:g.querySelector('.ear'),legs:g.querySelectorAll('[data-leg]'),feet:g.querySelectorAll('[data-foot]'),torso:g.querySelector('.body'),tail:g.querySelector('.tail')}
 }
 // Give each limb a tapered silhouette through shoulder/hip, elbow/stifle,
 // carpus/hock, fetlock and hoof. The far legs are painted behind the torso.
@@ -150,27 +150,35 @@ function limbOutline(points,widths){
  return outline+'Z'
 }
 function startle(){
- for(const o of animals)if(o.reaction==='walk'){o.reaction='alert';o.reactionTime=0}
+ for(const o of animals)if(o.reaction==='walk'){o.reaction='alert';o.reactionTime=0;o.turn=0;o.greeting=0}
 }
+const walkingStride=[1.15,1.02,1.22,.90,1.17,.91,1.04,1.04];
 function walk(o,dt,attentive=false){
  const H=o.a.height;
- o.side.setAttribute('opacity',attentive?'0':'1');
- o.front.setAttribute('opacity',attentive?'1':'0');
+ const greeting=o.greeting>0;
+ const turning=o.turn>0;
+ const resting=attentive||greeting||turning;
+ const turnProgress=turning?1-o.turn/.84:0;
+ const lookForward=attentive||(turning&&turnProgress>.26&&turnProgress<.74);
+ o.side.setAttribute('opacity',lookForward?'0':'1');
+ o.front.setAttribute('opacity',lookForward?'1':'0');
  o.front.setAttribute('transform','rotate(12)');
  o.age+=dt;o.reactionTime+=dt;
  if(o.reaction==='alert'&&o.reactionTime>=.9){o.reaction='run';o.reactionTime=0}
  const alert=!attentive&&o.reaction==='alert',run=!attentive&&o.reaction==='run';
- const pace=attentive||alert?0:1;
+ const pace=resting||alert?0:1;
  const elephant=o.kind===3;
- const stride=H*(run?(elephant?1.8:2.3):[1.15,1.02,1.22,.90,1.17,.91,1.04,1.04][o.kind]),cycle=run?o.a.runCycle:o.a.walkCycle;
+ const stride=H*(run?(elephant?1.8:2.3):walkingStride[o.kind]),cycle=run?o.a.runCycle:o.a.walkCycle;
  o.phase+=dt*pace/cycle;o.x+=o.dir*stride*o.size*dt*pace/cycle;
  const wave=Math.sin(o.phase*2*Math.PI);
  const hipY=-H+(run?H*(elephant?.034:.095)*wave:H*.018*Math.cos(o.phase*4*Math.PI)*pace);
- o.g.setAttribute('transform','translate('+o.x+' '+o.y+') scale('+o.dir*o.size+' '+o.size+')');
+ const turnWidth=turning?1-.40*Math.sin(Math.PI*turnProgress)**2:1;
+ o.shadow?.setAttribute('transform','scale('+o.dir+' 1)');
+ o.g.setAttribute('transform','translate('+o.x+' '+o.y+') scale('+o.dir*o.size*turnWidth+' '+o.size+')');
  o.torso.setAttribute('transform','translate(0 '+hipY+')');
- const lift=attentive?.76:alert?Math.min(1,o.reactionTime/.13):0;
+ const lift=attentive?.76:greeting?.55+.10*Math.sin(o.greeting*3):alert?Math.min(1,o.reactionTime/.13):0;
  o.neck.setAttribute('transform','rotate('+(run?5*wave:-16*lift+1.6*wave*pace)+' 21 -5)');
- o.ear.setAttribute('transform','rotate('+(attentive?(elephant?14:31):alert?42:run?-14:4*wave)+' -3 -4)');
+ o.ear.setAttribute('transform','rotate('+(resting?(elephant?14:31):alert?42:run?-14:4*wave)+' -3 -4)');
  if(elephant){
   const curl=attentive?5:alert?9*lift:run?5:0,sway=3.5*wave;
   o.trunk.setAttribute('d','M14 -7Q24 -13 25 -3Q26 16 '+(25+sway)+' 32Q'+(24+sway)+' '+(47-curl)+' '+(31+sway+curl)+' '+(46-curl)+'q4 -1 5 -5q3 8 -4 11Q'+(18+sway)+' '+(59-curl)+' '+(16+sway)+' 34Q16 18 12 8Z');
@@ -190,8 +198,8 @@ function walk(o,dt,attentive=false){
   // at touchdown and lift-off in world coordinates.
   const transfer=swing**3*(10+swing*(-15+6*swing));
   const liftArc=Math.sin(Math.PI*swing)**2;
-  const dx=attentive?(i<2?-5:4):stride*(stance/2-p+transfer);
-  const fx=hip+dx,fy=attentive?0:-H*(run&&!elephant?.35:[.16,.17,.13,.09,.19,.12,.16,.16][o.kind])*liftArc;
+  const dx=resting?(i<2?-5:4):stride*(stance/2-p+transfer);
+  const fx=hip+dx,fy=resting?0:-H*(run&&!elephant?.35:[.16,.17,.13,.09,.19,.12,.16,.16][o.kind])*liftArc;
   const root=[hip,hipY+2];
   // The elbow trails the fore shoulder; the hind stifle projects forward.
   const upperAngle=(fore?-.19:elephant?.16:.30)+(dx/H)*.6+(fore?.14:.32)*liftArc;
@@ -232,6 +240,50 @@ function reveal(){
  const i=count%wildlife.length,dir=count%2?-1:1,y=[626,661,578,676,634,584][count%6],size=(y-435)/179*(wildlife[i].scale||1);
  let o=makeAnimal(i,dir,y,size);animals.push(o);count++;el('sighting').textContent='Letzte Sichtung · '+o.a.name;walk(o,0)
 }
+let encounterWait=24;
+function lookForEncounter(dt){
+ encounterWait-=dt;
+ if(encounterWait>0||blocked||animals.length<2)return;
+ encounterWait=.65;
+ // Only animals approaching one another on neighbouring paths can meet.
+ const candidates=animals.filter(o=>o.reaction==='walk'&&!o.turn&&!o.greeting&&
+  o.x>o.horizon+35&&o.x<1440-o.horizon-35).sort((a,b)=>a.x-b.x);
+ for(let i=0;i<candidates.length;i++){
+  const left=candidates[i];
+  if(left.dir!==1)continue;
+  for(let j=i+1;j<candidates.length;j++){
+   const right=candidates[j],distance=right.x-left.x;
+   if(distance>280)break;
+   if(right.dir!==-1||Math.abs(left.y-right.y)>42)continue;
+   const gap=distance-(left.a.hx+18)*left.size-(right.a.hx+18)*right.size;
+   if(gap<12||gap>66)continue;
+   left.greeting=right.greeting=2.6;
+   encounterWait=60+Math.random()*65;
+   return;
+  }
+ }
+}
+function patrol(o,dt){
+ if(o.reaction!=='walk'){walk(o,dt);return}
+ if(o.greeting>0){
+  walk(o,dt);
+  o.greeting=Math.max(0,o.greeting-dt);
+  if(!o.greeting)o.turn=.84;
+  return
+ }
+ if(o.turn>0){
+  const remaining=Math.max(0,o.turn-dt);
+  if(o.turn>.42&&remaining<=.42)o.dir*=-1;
+  walk(o,dt);o.turn=remaining;return
+ }
+ const edge=o.dir===1?1440-o.horizon:o.horizon;
+ // A new arrival may still be outside its entrance. Only its destination edge counts.
+ if((edge-o.x)*o.dir<=0){o.x=edge;o.turn=.84;walk(o,0);return}
+ const speed=o.a.height*walkingStride[o.kind]*o.size/o.a.walkCycle;
+ const travelTime=Math.min(dt,(edge-o.x)*o.dir/speed);
+ walk(o,travelTime);
+ if(travelTime<dt){o.x=edge;o.turn=.84}
+}
 function update(now){
  const dt=last?Math.min(.2,(now-last)/1000):0;last=now;
  if(mode&&!paused&&!document.hidden){
@@ -251,8 +303,9 @@ function update(now){
  }
  paintMeter();
  if(quiet>=(mode==='demo'?6:count?config.gap:config.first)){quiet=0;reveal()}
- for(const o of animals)walk(o,dt);
- animals=animals.filter(o=>{if(o.x>1540||o.x< -100){o.g.remove();return false}return true});
+ lookForEncounter(dt);
+ for(const o of animals)patrol(o,dt);
+ animals=animals.filter(o=>{if(o.reaction==='run'&&(o.x>1440+o.horizon||o.x< -o.horizon)){o.g.remove();return false}return true});
  }requestAnimationFrame(update)
 }
 requestAnimationFrame(update);
@@ -261,7 +314,7 @@ function wake(){el('stage').classList.remove('rest');clearTimeout(idle);if(mode&
 document.addEventListener('pointermove',wake);document.addEventListener('pointerdown',wake);document.addEventListener('keydown',wake);
 function msg(v){el('error').textContent=v;el('error').hidden=!v}
 function finish(){
- mode='';paused=false;probe=null;level=-100;demoNoise=demoTime=0;stream?.getTracks().forEach(t=>t.stop());stream=null;if(ctx)ctx.close().catch(()=>{});ctx=null;el('herd').replaceChildren();animals=[];quiet=count=bucket=0;blocked=false;
+ mode='';paused=false;encounterWait=24;probe=null;level=-100;demoNoise=demoTime=0;stream?.getTracks().forEach(t=>t.stop());stream=null;if(ctx)ctx.close().catch(()=>{});ctx=null;el('herd').replaceChildren();animals=[];quiet=count=bucket=0;blocked=false;
  el('stage').classList.remove('playing','rest');clearTimeout(idle);el('end').hidden=el('pause').hidden=true;el('pause').textContent='Pause';el('meter').value=-100;el('sighting').textContent='';status()
 }
 async function begin(m){
